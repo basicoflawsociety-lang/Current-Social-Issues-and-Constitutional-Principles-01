@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MAGI: CONSTITUTIONAL OVERRIDE</title>
+    <style>
+        :root {
+            --bg-black: #050505;
+            --magi-orange: #ff9d00;
+            --magi-orange-dim: rgba(255, 157, 0, 0.2);
+            --magi-red: #ff3c00;
+            --magi-blue: #00f2ff;
+            --magi-violet: #bc00ff;
+            --panel-bg: rgba(20, 10, 0, 0.9);
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--magi-orange);
+            font-family: 'OCR A Extended', 'Courier New', sans-serif;
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center;
+            height: 100vh; overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* NERV STYLE HEADER */
+        .system-header {
+            width: 100%; border-bottom: 3px solid var(--magi-orange);
+            padding: 15px 0; text-align: center; background: linear-gradient(180deg, #222, #000);
+            flex-shrink: 0; position: relative;
+        }
+        .phase-indicator { font-size: 0.7rem; letter-spacing: 8px; color: var(--magi-blue); text-shadow: 0 0 5px var(--magi-blue); }
+        .phase-title { font-size: 1.4rem; font-weight: 900; letter-spacing: 3px; margin-top: 5px; }
+
+        .main-view { flex: 1; width: 100%; max-width: 500px; position: relative; }
+
+        .phase-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; padding: 20px; box-sizing: border-box;
+        }
+        .active-phase { display: flex !important; }
+
+        /* PHASE 01: DATA OVERRIDE */
+        .card-container { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; }
+        .node-card {
+            width: 90%; height: 85%; background: var(--panel-bg);
+            border: 2px solid var(--magi-orange); position: absolute;
+            box-shadow: inset 0 0 20px var(--magi-orange-dim);
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-surface { 
+            height: 100%; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .card-detail { 
+            display: none; padding: 25px; font-size: 0.9rem; color: #fff; 
+            line-height: 1.8; text-align: left; overflow-y: auto; height: 100%; box-sizing: border-box;
+        }
+        .node-card.override .card-surface { display: none; }
+        .node-card.override .card-detail { display: block; border: 2px solid var(--magi-blue); }
+
+        /* PHASE 02: HONEYCOMB DECISION */
+        .honeycomb-grid {
+            flex: 1; position: relative; display: flex; justify-content: center; align-items: center;
+            background: radial-gradient(circle, #111 0%, #000 70%);
+        }
+        .core-unit {
+            width: 120px; height: 120px; position: absolute; z-index: 50;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.9); border: 4px double var(--magi-blue); border-radius: 50%;
+            box-shadow: 0 0 30px var(--magi-blue); cursor: pointer;
+        }
+        .hex-node {
+            position: absolute; width: 100px; height: 110px;
+            background: rgba(255, 157, 0, 0.1); border: 2px solid var(--magi-orange);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: 0.3s; cursor: pointer;
+        }
+        .hex-node:active { background: var(--magi-orange); color: #000; }
+        
+        /* 6方向配置 */
+        .pos0 { transform: translate(0, -145px); }
+        .pos1 { transform: translate(125px, -72px); }
+        .pos2 { transform: translate(125px, 72px); }
+        .pos3 { transform: translate(0, 145px); }
+        .pos4 { transform: translate(-125px, 72px); }
+        .pos5 { transform: translate(-125px, -72px); }
+
+        .alert-red { border-color: var(--magi-red) !important; color: var(--magi-red); animation: pulse-red 0.5s infinite; background: rgba(255, 60, 0, 0.2); }
+        .alert-violet { border-color: var(--magi-violet) !important; color: var(--magi-violet); animation: pulse-violet 0.8s infinite; background: rgba(188, 0, 255, 0.2); }
+        @keyframes pulse-red { 50% { box-shadow: 0 0 20px var(--magi-red); opacity: 0.7; } }
+        @keyframes pulse-violet { 50% { box-shadow: 0 0 20px var(--magi-violet); opacity: 0.7; } }
+
+        /* ANALYSIS OVERLAY */
+        .report-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000; display: none;
+            flex-direction: column; padding: 30px; box-sizing: border-box;
+            border: 4px solid var(--magi-orange);
+        }
+
+        .magi-btn {
+            width: 100%; padding: 15px; background: var(--magi-orange); color: #000;
+            border: none; font-weight: 900; cursor: pointer; font-size: 1rem; margin-top: 15px;
+            clip-path: polygon(5% 0%, 100% 0%, 95% 100%, 0% 100%);
+        }
+        .nav-btn { background: transparent; border: 1px solid var(--magi-blue); color: var(--magi-blue); padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="system-header">
+    <div id="tag" class="phase-indicator">MAGI SYSTEM: TYPE-01</div>
+    <div id="title" class="phase-title">CONSTITUTIONAL ANALYSIS</div>
+</div>
+
+<div class="main-view">
+    <div id="p0" class="phase-screen active-phase">
+        <div style="border: 2px solid var(--magi-orange); padding: 25px; background: var(--panel-bg); flex:1;">
+            <h2 style="text-align:center; color:var(--magi-red); border-bottom:2px solid var(--magi-red);">TOP SECRET</h2>
+            <p style="font-size:0.85rem; line-height:2; letter-spacing:1px;">
+                現代社会における憲法資源の最適配分をシミュレートせよ。<br><br>
+                1. 各ノードの詳細データをオーバーライド（精読）し、システムを解放せよ。<br>
+                2. ハニカムグリッド上でリソースを投下し、均衡点を探れ。<br>
+                3. アラート発生時は、その論理的矛盾を直ちに特定せよ。
+            </p>
+            <button class="magi-btn" onclick="goToPhase(1)">SYSTEM START</button>
+        </div>
+    </div>
+
+    <div id="p1" class="phase-screen">
+        <div class="card-container" id="card-wrap"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+            <button class="nav-btn" onclick="moveCard(-1)">PREV</button>
+            <span id="card-num" style="font-weight:bold; color:var(--magi-blue);">1 / 6</span>
+            <button class="nav-btn" onclick="moveCard(1)">NEXT</button>
+        </div>
+        <button id="p2-next" class="magi-btn" style="display:none; margin-top:20px;" onclick="goToPhase(2)">ACCESS DECISION</button>
+    </div>
+
+    <div id="p2" class="phase-screen">
+        <div class="honeycomb-grid" id="grid-view">
+            <div class="core-unit" onclick="finalReport()">
+                <div style="font-size:0.6rem; color:var(--magi-blue);">RESOURCE</div>
+                <div id="res-count" style="font-size:2rem; font-weight:900; color:var(--magi-blue);">100</div>
+                <div style="font-size:0.5rem; background:var(--magi-blue); color:#000; padding:2px 8px; margin-top:5px;">REPORT</div>
+            </div>
+            </div>
+
+        <div id="report-screen" class="report-overlay">
+            <h2 style="color:var(--magi-blue); border-bottom:2px solid var(--magi-blue);">ANALYSIS REPORT</h2>
+            <div id="report-content" style="flex:1; overflow-y:auto; font-size:0.9rem; padding:10px 0; white-space:pre-wrap;"></div>
+            <button class="magi-btn" onclick="copyMagi()">COPY DATA</button>
+            <button class="magi-btn" style="background:transparent; color:var(--magi-orange); border:1px solid var(--magi-orange);" onclick="closeReport()">RETURN</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const topics = [
+        { id: 'art21', name: '21条:表現', link: 'art13', pts: 0, read: false,
+          desc: "デジタル社会の核心。SNSの誹謗中傷規制と名誉保護、ブロッキングによる検閲の是非、フェイクニュースと知る権利の衝突を解析する。" },
+        { id: 'art13', name: '13条:私生活', link: 'art21', pts: 0, read: false,
+          desc: "幸福追求権の基盤。デジタル監視社会への懸念、マイナンバー等の個人情報保護、安楽死や夫婦別姓といった自己決定権の現代的課題。" },
+        { id: 'art14', name: '14条:平等', link: null, pts: 0, read: false,
+          desc: "多様性の保障。LGBTQ+の同性婚、ジェンダーギャップ是正のためのクオータ制、一票の格差による投票価値の平等を扱う。" },
+        { id: 'art25', name: '25条:生存', link: null, pts: 0, read: false,
+          desc: "生存の土台。生活保護水準、ヤングケアラー孤立問題、デジタル格差（デバイド）による公共サービスからの疎外防止をシミュレート。" },
+        { id: 'art09', name: '09条:平和', link: 'emerg', pts: 0, read: false,
+          desc: "安全保障の極致。安保法制の合憲性、自衛隊明記案、反撃能力と専守防衛の境界線における緊張状態を解析。" },
+        { id: 'emerg', name: '統治:緊急時', link: 'art09', pts: 0, read: false,
+          desc: "国家意思決定。緊急事態条項の新設による政府権限強化の是非、参議院合区解消と地方自治の精神の整合性を問う。" }
+    ];
+
+    let currentCard = 0;
+    let totalResource = 100;
+
+    function goToPhase(n) {
+        document.querySelectorAll('.phase-screen').forEach(s => s.classList.remove('active-phase'));
+        document.getElementById(`p${n}`).classList.add('active-phase');
+        document.getElementById('tag').innerText = `SYSTEM STATUS: PHASE 0${n}`;
+        if(n === 1) renderCards();
+        if(n === 2) renderGrid();
+    }
+
+    function renderCards() {
+        const wrap = document.getElementById('card-wrap');
+        wrap.innerHTML = '';
+        topics.forEach((t, i) => {
+            const div = document.createElement('div');
+            div.className = `node-card ${i === currentCard ? '' : 'hidden'}`;
+            div.style.display = i === currentCard ? 'block' : 'none';
+            div.onclick = () => { div.classList.toggle('override'); topics[i].read = true; checkRead(); };
+            div.innerHTML = `
+                <div class="card-surface">
+                    <div style="font-size:0.6rem; color:var(--magi-blue);">ENCRYPTED DATA</div>
+                    <div style="font-size:1.8rem; font-weight:900; margin:30px 0;">${t.name}</div>
+                    <div style="font-size:0.8rem; border:1px solid var(--magi-orange); padding:10px 20px;">ACCESS OVERRIDE</div>
+                </div>
+                <div class="card-detail">
+                    <h3 style="color:var(--magi-blue); border-bottom:1px solid var(--magi-blue);">ANALYSIS LOG: ${t.id.toUpperCase()}</h3>
+                    ${t.desc}
+                </div>
+            `;
+            wrap.appendChild(div);
+        });
+        document.getElementById('card-num').innerText = `${currentCard + 1} / 6`;
+    }
+
+    function moveCard(step) {
+        currentCard = (currentCard + step + topics.length) % topics.length;
+        renderCards();
+    }
+
+    function checkRead() {
+        if(topics.every(t => t.read)) document.getElementById('p2-next').style.display = 'block';
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('grid-view');
+        grid.querySelectorAll('.hex-node').forEach(n => n.remove());
+        topics.forEach((t, i) => {
+            const isC = isConflict(t);
+            const isE = isEroded(t);
+            const node = document.createElement('div');
+            node.className = `hex-node pos${i} ${isC ? 'alert-red' : ''} ${isE ? 'alert-violet' : ''}`;
+            node.onclick = () => { if(totalResource >= 10) { t.pts += 10; totalResource -= 10; renderGrid(); } };
+            node.innerHTML = `
+                <div style="font-size:0.6rem; opacity:0.7;">${t.id.toUpperCase()}</div>
+                <div style="font-weight:900; font-size:1rem;">${t.name.split(':')[1]}</div>
+                <div style="font-size:1.3rem; font-weight:900; margin-top:5px;">${t.pts}%</div>
+            `;
+            grid.appendChild(node);
+        });
+        document.getElementById('res-count').innerText = totalResource;
+    }
+
+    function isConflict(t) {
+        if(!t.link) return false;
+        const pair = topics.find(x => x.id === t.link);
+        return (t.pts >= 30 && pair.pts >= 30);
+    }
+
+    function isEroded(t) {
+        const art25 = topics.find(x => x.id === 'art25');
+        const art14 = topics.find(x => x.id === 'art14');
+        if(t.id === 'art13' && art25.pts <= 10 && t.pts >= 10) return true;
+        if(t.id === 'art21' && art14.pts <= 10 && t.pts >= 10) return true;
+        return false;
+    }
+
+    function finalReport() {
+        if(totalResource > 0) return alert("RESOURCES ALLOCATION INCOMPLETE.");
+        const screen = document.getElementById('report-screen');
+        const content = document.getElementById('report-content');
+        screen.style.display = 'flex';
+
+        let r = ">> MAGI SYSTEM: FINAL DECISION LOG\n\n";
+        topics.forEach(t => r += `[${t.id.toUpperCase()}] : ${t.pts}%\n`);
+        
+        const conflicts = topics.filter(t => isConflict(t));
+        const erodes = topics.filter(t => isEroded(t));
+
+        if(conflicts.length > 0) r += "\n!! ALERT: DIRECT CONFLICT DETECTED\n権利間の直接的な相克が発生。実効的な調整が必要です。\n";
+        if(erodes.length > 0) r += "\n!! WARNING: SYSTEM EROSION\n基盤的権利の不足により、自由権の行使が侵食されています。\n";
+        if(conflicts.length === 0 && erodes.length === 0) r += "\n>> SYSTEM STATUS: HARMONIZED\n高度な均衡状態を維持しています。\n";
+
+        content.innerText = r;
+    }
+
+    function closeReport() { document.getElementById('report-screen').style.display = 'none'; }
+    function copyMagi() {
+        navigator.clipboard.writeText(document.getElementById('report-content').innerText).then(() => alert("LOG COPIED."));
+    }
+</script>
+</body>
+</html>
